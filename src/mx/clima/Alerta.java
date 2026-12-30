@@ -19,8 +19,8 @@ public class Alerta extends BroadcastReceiver {
   }
   static void version(Context c) throws Exception {
     SharedPreferences s=c.getSharedPreferences("estilo",0);
-    String repo=s.getString("repo","");
-    if(repo.length()==0||System.currentTimeMillis()-s.getLong("revisado",0)<3600000) return;
+    String repo=Main.REPO;
+    if(System.currentTimeMillis()-s.getLong("revisado",0)<3600000) return;
     s.edit().putLong("revisado",System.currentTimeMillis()).commit();
     HttpURLConnection h=(HttpURLConnection)new URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection();
     h.setConnectTimeout(3000); h.setReadTimeout(3000);

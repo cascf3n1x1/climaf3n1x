@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.util.Scanner;
 
 public class Main extends Activity {
+  static final String REPO="cascf3n1x1/climaf3n1x";
   static final String NOTIF="android.permission.POST_NOTIFICATIONS", LOC="android.permission.ACCESS_FINE_LOCATION", COARSE="android.permission.ACCESS_COARSE_LOCATION";
   WebView web; ValueCallback<android.net.Uri[]> archivo; GeolocationPermissions.Callback geo; String origen;
 
@@ -37,7 +38,7 @@ public class Main extends Activity {
       }
     });
     Alerta.programar(this,System.currentTimeMillis()+5000);
-    if(b==null) pedirTodo();
+    if(!getSharedPreferences("estilo",0).getBoolean("pedido",false)){ getSharedPreferences("estilo",0).edit().putBoolean("pedido",true).commit(); pedirTodo(); }
     try(InputStream in=getAssets().open("index.html")){
       String html=new Scanner(in,"UTF-8").useDelimiter("\\A").next();
       web.loadDataWithBaseURL("https://clima.local/",html,"text/html","UTF-8",null);
@@ -67,7 +68,7 @@ public class Main extends Activity {
       try{ return getPackageManager().getPackageInfo(getPackageName(),0).versionCode; }catch(Exception e){ return 0; }
     }
     @JavascriptInterface public void instalar(final String url){
-      if(!url.startsWith("https://github.com/"+leer("repo")+"/releases/download/")) return;
+      if(!url.startsWith("https://github.com/"+REPO+"/releases/download/")) return;
       final android.app.DownloadManager d=(android.app.DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE);
       final long id=d.enqueue(new android.app.DownloadManager.Request(android.net.Uri.parse(url))
         .setTitle("Actualización de climaf3n1x").setMimeType("application/vnd.android.package-archive")

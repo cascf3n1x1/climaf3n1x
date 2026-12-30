@@ -12,7 +12,7 @@ section{background:#ffffff24;border-radius:26px;padding:16px;margin-bottom:14px}
 #horas{overflow-x:auto}svg{display:block;fill:#fff;font-size:15px;text-anchor:middle}
 .d{display:grid;grid-template-columns:1fr 50px 1fr;padding:10px 4px}.det{padding:0 8px 10px;font-size:15px}.d{cursor:pointer}.d span:last-child{text-align:right}
 p{margin:6px 0}
-#marca{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:15vw;font-weight:700;opacity:.14;z-index:-1;pointer-events:none}body{padding-bottom:18vw}
+#marca{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:12vw;font-weight:700;opacity:.14;z-index:-1;pointer-events:none}body{padding-bottom:18vw}
 body{color:var(--c2,#fff)}svg{fill:var(--c2,#fff)}svg polyline{stroke:var(--c1,#fff)}svg circle{fill:var(--c1,#fff)}
 #temp,#lugar,#dias .d span:last-child{color:var(--c1,#fff)}button,input{color:var(--c2,#fff)}
 #fondo{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center}
@@ -25,13 +25,12 @@ body{overscroll-behavior-y:contain}#tirar{text-align:center;margin:0}
 #modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:9}#modal[hidden]{display:none}
 #modal div{background:#222b3d;border-radius:22px;padding:22px;margin:24px;text-align:center}
 </style></head><body>
-<div id="fondo"></div><div id="marca">climaf3n1x</div><header><button id="mas" aria-label="Menú">☰</button><span id="lugar">Clima</span><button id="gps" aria-label="Usar mi ubicación">📍</button></header>
+<div id="fondo"></div><div id="marca">CLIMAF3N1X</div><header><button id="mas" aria-label="Menú">☰</button><span id="lugar">Clima</span><button id="gps" aria-label="Usar mi ubicación">📍</button></header>
 <div id="panel" hidden><h3>Ciudad</h3><form id="buscar"><input id="ciudad" placeholder="Escribe una ciudad"> <button>Buscar</button></form><div id="opciones"></div><h3>Paleta de colores</h3><div id="paletas"></div>
 <h3>Más colores</h3><select id="destino"><option value="0">Aplicar a todo</option><option value="1">Temperatura y títulos</option><option value="2">Texto de los datos</option></select><div id="muestras"></div><h3>Tono a tu gusto</h3><input id="tono" type="range" min="0" max="359" aria-label="Color">
 <h3>Reloj del widget</h3><label><input id="azar" type="checkbox"> Color al azar cada minuto</label>
 <h3>Fondo</h3><input id="imagen" type="file" accept="image/*" hidden><button id="subir">Elegir imagen</button><input id="lisoTono" type="range" min="0" max="359" aria-label="Color de fondo" style="width:100%"><button id="quitar">Fondo automático</button>
-<h3>Actualizaciones</h3><input id="repo" placeholder="usuario/climaf3n1x" autocapitalize="off"> <button id="buscarAct">Buscar actualización</button><p id="actEstado"></p>
-<h3>Avisos y permisos</h3><button id="avisar">Activar notificaciones</button></div>
+<h3>Actualizaciones</h3><button id="buscarAct">Buscar actualización</button><p id="actEstado"></p></div>
 <p id="nueva" role="status" style="text-align:center"></p><p id="tirar" role="status"></p><div id="modal" hidden role="dialog"><div><h2>Nueva actualización</h2><p id="modalTxt"></p><button id="ahora">Actualizar</button> <button id="luego">Más tarde</button></div></div><main><div id="hero"><div id="temp">--°</div><div id="desc">Toca ＋ para buscar o 📍 para ubicarte</div><div id="rango"></div></div>
 <div id="vista" hidden><section id="avisos"></section><section>12 horas<div id="horas"></div></section><section id="dias"></section></div></main>
 <p style="text-align:center;font-size:13px"><a href="https://open-meteo.com/" style="color:inherit">Weather data by Open-Meteo.com</a></p>
@@ -86,7 +85,6 @@ function elegir(lat,lon,nombre){actual={lat,lon,nombre};Android.guardar(String(l
 $("mas").onclick=()=>$("panel").hidden=!$("panel").hidden;
 $("lugar").onclick=cargar;
 $("gps").onclick=()=>{$("desc").textContent="Obteniendo ubicación…";navigator.geolocation.getCurrentPosition(p=>elegir(p.coords.latitude,p.coords.longitude,"Mi ubicación"),()=>$("desc").textContent="No pude ubicarte. Busca tu ciudad.",{timeout:15000})};
-$("avisar").onclick=()=>{Android.pedirPermiso();const n=setInterval(()=>{if(Android.permitido()){clearInterval(n);$("avisar").textContent="Notificaciones activadas";ultimo="";cargar()}},500);setTimeout(()=>clearInterval(n),30000)};
 $("buscar").onsubmit=async e=>{e.preventDefault();const q=$("ciudad").value.trim();if(!q)return;
  try{const d=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&language=es&name="+encodeURIComponent(q))).json();
  $("opciones").replaceChildren(...(d.results||[]).map(p=>{const n=[p.name,p.admin1].filter(Boolean).join(", "),b=el("button",`${n}, ${p.country||""}`);b.onclick=()=>elegir(p.latitude,p.longitude,p.name);return b}));
@@ -117,9 +115,8 @@ $("imagen").onchange=e=>{const f=e.target.files[0];if(!f)return;const u=new File
 if(Android.leer("c1"))colores(Android.leer("c1"),Android.leer("c2"));
 fondo(Android.leer("fondo"));
 async function actualizar(manual){
- const repo=$("repo").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/(\.git)?\/?$/,""),info=t=>{if(manual)$("actEstado").textContent=t};
- if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return info("Escribe tu repositorio como usuario/nombre.");
- Android.escribir("repo",repo);info("Buscando…");
+ const repo="cascf3n1x1/climaf3n1x",info=t=>{if(manual)$("actEstado").textContent=t};
+ info("Buscando…");
  try{
   const res=await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
   if(res.status===404)return info("No encontré versiones. El repositorio debe ser público y tener un Release.");
@@ -132,7 +129,6 @@ async function actualizar(manual){
   $("modal").hidden=false;info("Hay una versión nueva.");
  }catch(e){info("No se pudo consultar GitHub. Intenta más tarde.")}
 }
-$("repo").value=Android.leer("repo");
 $("buscarAct").onclick=()=>actualizar(true);
 actualizar(false);
 $("luego").onclick=()=>$("modal").hidden=true;
