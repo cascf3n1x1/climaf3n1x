@@ -63,6 +63,32 @@ public class Main extends Activity {
     if(code==1&&geo!=null){ geo.invoke(origen,tiene(LOC)||tiene(COARSE),false); geo=null; }
   }
   class Puente {
+    @JavascriptInterface public int version(){
+      try{ return getPackageManager().getPackageInfo(getPackageName(),0).versionCode; }catch(Exception e){ return 0; }
+    }
+    @JavascriptInterface public void instalar(final String url){
+      if(!url.startsWith("https://github.com/"+leer("repo")+"/releases/download/")) return;
+      final android.app.DownloadManager d=(android.app.DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE);
+      final long id=d.enqueue(new android.app.DownloadManager.Request(android.net.Uri.parse(url))
+        .setTitle("Actualización de climaf3n1x").setMimeType("application/vnd.android.package-archive")
+        .setNotificationVisibility(1));
+      new Thread(){ public void run(){
+        for(int i=0;i<600;i++){
+          android.os.SystemClock.sleep(1000);
+          android.database.Cursor c=d.query(new android.app.DownloadManager.Query().setFilterById(id));
+          int estado=c.moveToFirst()?c.getInt(c.getColumnIndex("status")):16;
+          c.close();
+          if(estado==8){
+            try{ startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW)
+              .setDataAndType(d.getUriForDownloadedFile(id),"application/vnd.android.package-archive")
+              .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION|android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch(Exception e){ android.util.Log.e("Clima","instalar",e); }
+            return;
+          }
+          if(estado==16) return;
+        }
+      }}.start();
+    }
     @JavascriptInterface public String leer(String k){ return getSharedPreferences("estilo",0).getString(k,""); }
     @JavascriptInterface public void escribir(String k,String v){ getSharedPreferences("estilo",0).edit().putString(k,v).commit(); }
     @JavascriptInterface public void refrescar(){

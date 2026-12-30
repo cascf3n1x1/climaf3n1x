@@ -15,7 +15,21 @@ public class Alerta extends BroadcastReceiver {
   public void onReceive(final Context c,Intent i){
     programar(c,System.currentTimeMillis()+600000);
     final PendingResult fin=goAsync();
-    new Thread(){ public void run(){ try{ revisar(c); }catch(Exception e){ android.util.Log.e("Clima","alerta",e); } finally{ fin.finish(); } }}.start();
+    new Thread(){ public void run(){ try{ try{ version(c); }catch(Exception e){ android.util.Log.e("Clima","version",e); } revisar(c); }catch(Exception e){ android.util.Log.e("Clima","alerta",e); } finally{ fin.finish(); } }}.start();
+  }
+  static void version(Context c) throws Exception {
+    SharedPreferences s=c.getSharedPreferences("estilo",0);
+    String repo=s.getString("repo","");
+    if(repo.length()==0||System.currentTimeMillis()-s.getLong("revisado",0)<3600000) return;
+    s.edit().putLong("revisado",System.currentTimeMillis()).commit();
+    HttpURLConnection h=(HttpURLConnection)new URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection();
+    h.setConnectTimeout(3000); h.setReadTimeout(3000);
+    JSONObject j=new JSONObject(new Scanner(h.getInputStream(),"UTF-8").useDelimiter("\\A").next());
+    int v=Integer.parseInt(j.getString("tag_name").replaceFirst("^[vV]","").split("\\.")[0]);
+    if(v>c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode&&v!=s.getInt("avisada",0)){
+      avisar(c,20,"Actualización disponible","Toca para instalar la versión "+v+" de climaf3n1x");
+      s.edit().putInt("avisada",v).commit();
+    }
   }
   static void revisar(Context c) throws Exception {
     SharedPreferences s=c.getSharedPreferences("clima",0);
