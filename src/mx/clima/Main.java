@@ -14,8 +14,11 @@ public class Main extends Activity {
   protected void onCreate(Bundle b){
     super.onCreate(b);
     web=new WebView(this);
-    web.setFitsSystemWindows(true);
-    setContentView(web);
+    android.widget.FrameLayout marco=new android.widget.FrameLayout(this);
+    marco.setBackgroundColor(0xff394257);
+    marco.setFitsSystemWindows(true);
+    marco.addView(web);
+    setContentView(marco);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setGeolocationEnabled(true);
     web.addJavascriptInterface(new Puente(),"Android");

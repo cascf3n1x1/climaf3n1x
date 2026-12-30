@@ -1,6 +1,6 @@
 # climaf3n1x
 
-App del clima para Android 7 o superior, con widget y avisos anticipados.
+App del clima para Android 6 o superior (preparada para Android 17), con widget y avisos anticipados.
 
 ## Compilar
 En Ubuntu, instala las herramientas indicadas al inicio de `build.sh` y ejecuta `./build.sh`.
