@@ -1,0 +1,108 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;min-height:100vh;color:#fff;font:300 17px/1.4 system-ui,sans-serif;background:linear-gradient(170deg,#394257,#737b8e 55%,#3b4452) fixed}
+body.sol{background:linear-gradient(170deg,#1464ad,#4f9bd6 55%,#2a5f8f) fixed}
+body.noche{background:linear-gradient(170deg,#0c1430,#2c3a63 55%,#141b33) fixed}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}
+button,input{font:inherit;color:#fff;background:#ffffff26;border:0;border-radius:14px;padding:9px 14px}
+input::placeholder{color:#ddd}
+main{padding:0 14px 24px}#panel{padding:0 14px}#panel>*{margin:0 6px 8px 0}
+#hero{padding:16vh 8px 16px}#temp{font-size:108px;font-weight:200;line-height:1}
+section{background:#ffffff24;border-radius:26px;padding:16px;margin-bottom:14px}
+#horas{overflow-x:auto}svg{display:block;fill:#fff;font-size:15px;text-anchor:middle}
+.d{display:grid;grid-template-columns:1fr 50px 1fr;padding:10px 4px}.det{padding:0 8px 10px;font-size:15px}.d{cursor:pointer}.d span:last-child{text-align:right}
+p{margin:6px 0}
+#marca{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:15vw;font-weight:700;opacity:.14;z-index:-1;pointer-events:none}body{padding-bottom:18vw}
+body{color:var(--c2,#fff)}svg{fill:var(--c2,#fff)}svg polyline{stroke:var(--c1,#fff)}svg circle{fill:var(--c1,#fff)}
+#temp,#lugar,#dias .d span:last-child{color:var(--c1,#fff)}button,input{color:var(--c2,#fff)}
+#fondo{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center}
+#marca{color:var(--c1,#fff);opacity:.35;text-shadow:0 0 8px #000}
+#panel h3{font:600 15px system-ui;margin:14px 0 6px}#panel button{margin:0 4px 6px 0}#tono{width:100%}
+#panel{background:#000a;border-radius:22px;margin:0 14px 14px;padding:12px}
+#muestras{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}#panel .m{height:36px;margin:0;border:1px solid #fff8}select{font:inherit;padding:8px;border-radius:10px;background:#222;color:#fff}
+</style></head><body>
+<div id="fondo"></div><div id="marca">climaf3n1x</div><header><button id="mas" aria-label="Menú">☰</button><span id="lugar">Clima</span><button id="gps" aria-label="Usar mi ubicación">📍</button></header>
+<div id="panel" hidden><h3>Ciudad</h3><form id="buscar"><input id="ciudad" placeholder="Escribe una ciudad"> <button>Buscar</button></form><div id="opciones"></div><h3>Paleta de colores</h3><div id="paletas"></div>
+<h3>Más colores</h3><select id="destino"><option value="0">Aplicar a todo</option><option value="1">Temperatura y títulos</option><option value="2">Texto de los datos</option></select><div id="muestras"></div><h3>Tono a tu gusto</h3><input id="tono" type="range" min="0" max="359" aria-label="Color">
+<h3>Reloj del widget</h3><label><input id="azar" type="checkbox"> Color al azar cada minuto</label>
+<h3>Fondo</h3><input id="imagen" type="file" accept="image/*" hidden><button id="subir">Elegir imagen</button><input id="lisoTono" type="range" min="0" max="359" aria-label="Color de fondo" style="width:100%"><button id="quitar">Fondo automático</button>
+<h3>Avisos y permisos</h3><button id="avisar">Activar notificaciones</button></div>
+<main><div id="hero"><div id="temp">--°</div><div id="desc">Toca ＋ para buscar o 📍 para ubicarte</div><div id="rango"></div></div>
+<div id="vista" hidden><section id="avisos"></section><section>12 horas<div id="horas"></div></section><section id="dias"></section></div></main>
+<p style="text-align:center;font-size:13px"><a href="https://open-meteo.com/" style="color:inherit">Weather data by Open-Meteo.com</a></p>
+<script>
+const $=id=>document.getElementById(id);
+let actual=JSON.parse(Android.lugar()||"null"),ultimo="";
+function cielo(c,dia=1){
+ if(c===0)return[dia?"☀️":"🌙","Despejado"];
+ if(c<=2)return[dia?"🌤️":"☁️","Parcialmente nublado"];
+ if(c===3)return["☁️","Nublado"];
+ if(c<=48)return["🌫️","Niebla"];
+ if(c>=95)return["⛈️","Tormenta"];
+ if((c>=71&&c<=77)||c===85||c===86)return["❄️","Nieve"];
+ return["🌧️","Lluvia"];
+}
+const r=Math.round;
+function el(tag,t){const e=document.createElement(tag);e.textContent=t;return e}
+async function cargar(){
+ if(!actual)return;
+ const {lat,lon,nombre}=actual;
+ $("lugar").textContent=nombre;$("desc").textContent="Actualizando…";
+ try{
+ const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day,cloud_cover,precipitation&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=auto`);
+ if(!res.ok)throw 0;
+ const d=await res.json(),c=d.current,x=d.daily,h=d.hourly;
+ if(actual.lat!==lat||actual.lon!==lon)return;
+ document.body.className=!c.is_day?"noche":c.weather_code<=1?"sol":"";
+ $("vista").hidden=false;
+ $("temp").textContent=r(c.temperature_2m)+"°";
+ $("desc").textContent=cielo(c.weather_code)[1];
+ $("rango").textContent=`${r(x.temperature_2m_max[0])}° / ${r(x.temperature_2m_min[0])}°`;
+ let i=h.time.findIndex(t=>t>c.time);if(i<0)i=0;
+ const t=h.temperature_2m.slice(i,i+12),max=Math.max(...t),min=Math.min(...t);
+ const pts=t.map((v,k)=>[36+k*70,40+(max-v)/(max-min||1)*50]);
+ $("horas").innerHTML=`<svg width="${t.length*70}" height="170"><polyline fill="none" stroke="#fffa" stroke-width="2" points="${pts.join(" ")}"/>`+pts.map(([a,b],k)=>`<circle cx="${a}" cy="${b}" r="4"/><text x="${a}" y="${b-13}">${r(t[k])}°</text><text x="${a}" y="132">${cielo(h.weather_code[i+k],h.is_day[i+k])[0]}</text><text x="${a}" y="162">${h.time[i+k].slice(11)}</text>`).join("")+"</svg>";
+ $("dias").replaceChildren(...x.time.map((f,k)=>{const e=el("div","");e.className="d";e.append(el("span",k?new Date(f+"T12:00").toLocaleDateString("es",{weekday:"long"}):"Hoy"),el("span",cielo(x.weather_code[k])[0]),el("span",`${r(x.temperature_2m_max[k])}°/${r(x.temperature_2m_min[k])}°`));e.setAttribute("role","button");
+  const det=el("div","");det.className="det";det.hidden=true;
+  const horas=h.time.map((t,j)=>({t,p:h.precipitation_probability[j]??0,mm:h.precipitation[j]??0})).filter(o=>o.t.startsWith(f)&&(k||o.t>=c.time.slice(0,13))&&(o.p>=30||o.mm>=.1));
+  if(horas.length)det.append(...horas.map(o=>el("p",`🌧️ ${o.t.slice(11)} · ${o.p} %${o.mm?" · "+o.mm+" mm":""}`)));
+  else det.textContent=k?"Sin horas con lluvia probable.":"Sin lluvia probable en lo que queda del día.";
+  e.onclick=()=>det.hidden=!det.hidden;
+  const caja=el("div","");caja.append(e,det);return caja}));
+ const a=[],prob=x.precipitation_probability_max[0]??0,uv=x.uv_index_max[0]??0;
+ if(prob>=50||c.precipitation>0)a.push(`🌧️ Puede llover (${prob} %). Lleva paraguas.`);
+ if(x.weather_code[0]<=1&&x.temperature_2m_max[0]>=25)a.push("☀️ Día muy soleado. Hidrátate.");
+ if(x.weather_code[0]===3||c.cloud_cover>=70)a.push("☁️ Cielo nublado.");
+ if(uv>=6)a.push(`🧴 Radiación ${uv>=8?"muy alta":"alta"} (UV ${r(uv)}). Usa protector.`);
+ $("avisos").replaceChildren(...(a.length?a:["✅ Sin alertas hoy."]).map(s=>el("p",s)));
+ }catch(e){$("desc").textContent="Sin conexión. Toca el nombre para reintentar."}
+}
+function elegir(lat,lon,nombre){actual={lat,lon,nombre};Android.guardar(String(lat),String(lon),nombre);$("panel").hidden=true;cargar()}
+$("mas").onclick=()=>$("panel").hidden=!$("panel").hidden;
+$("lugar").onclick=cargar;
+$("gps").onclick=()=>{$("desc").textContent="Obteniendo ubicación…";navigator.geolocation.getCurrentPosition(p=>elegir(p.coords.latitude,p.coords.longitude,"Mi ubicación"),()=>$("desc").textContent="No pude ubicarte. Busca tu ciudad.",{timeout:15000})};
+$("avisar").onclick=()=>{Android.pedirPermiso();const n=setInterval(()=>{if(Android.permitido()){clearInterval(n);$("avisar").textContent="Notificaciones activadas";ultimo="";cargar()}},500);setTimeout(()=>clearInterval(n),30000)};
+$("buscar").onsubmit=async e=>{e.preventDefault();const q=$("ciudad").value.trim();if(!q)return;
+ try{const d=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&language=es&name="+encodeURIComponent(q))).json();
+ $("opciones").replaceChildren(...(d.results||[]).map(p=>{const n=[p.name,p.admin1].filter(Boolean).join(", "),b=el("button",`${n}, ${p.country||""}`);b.onclick=()=>elegir(p.latitude,p.longitude,p.name);return b}));
+ if(!d.results)$("opciones").textContent="No encontré esa ciudad."}catch(x){$("opciones").textContent="Falló la búsqueda."}};
+const paletas={Blanco:["#ffffff","#ffffff"],"Neón":["#39ffcf","#ff8af0"],Atardecer:["#ffb347","#ffe3d0"],"Océano":["#6fd6ff","#d6f4ff"],Bosque:["#a8e063","#eef8e0"],Oro:["#ffd54a","#fff3c4"],Lava:["#ff5a36","#ffd0b0"],Lavanda:["#b69cff","#ece4ff"],Chicle:["#ff5fa2","#a8ecff"],Menta:["#5ef2b0","#e0fff2"],Cielo:["#4da3ff","#ffffff"],Matrix:["#32ff5a","#b8ffc4"],Coral:["#ff7f6e","#fff0d8"],Galaxia:["#c86bff","#7ee7ff"]};
+function hex(h,l){const f=n=>{const k=(n+h/30)%12,v=l-Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,"0")};return "#"+f(0)+f(8)+f(4)}
+function colores(a,b){document.documentElement.style.setProperty("--c1",a);document.documentElement.style.setProperty("--c2",b);Android.escribir("c1",a);Android.escribir("c2",b);Android.refrescar()}
+function fondo(v){$("fondo").style.background=!v?"":v.startsWith("#")?v:`linear-gradient(#0006,#0006),url(${v}) center/cover`;Android.escribir("fondo",v)}
+for(const [n,[a,b]] of Object.entries(paletas)){const x=el("button",n);x.style.color=a;x.onclick=()=>colores(a,b);$("paletas").append(x)}
+function pintar(c){const d=$("destino").value;colores(d==="2"?Android.leer("c1")||"#ffffff":c,d==="1"?Android.leer("c2")||"#ffffff":c)}
+const lista=["#ffffff","#c0c6cf","#000000"];
+for(const l of [.82,.65,.5,.35])for(let t=0;t<360;t+=30)lista.push(hex(t,l));
+for(const c of lista){const x=el("button","");x.className="m";x.style.background=c;x.setAttribute("aria-label","Color "+c);x.onclick=()=>pintar(c);$("muestras").append(x)}
+$("tono").onchange=e=>pintar(hex(+e.target.value,.72));
+$("lisoTono").onchange=e=>fondo(hex(+e.target.value,.25));
+$("azar").checked=Android.leer("azar")!=="no";
+$("azar").onchange=e=>{Android.escribir("azar",e.target.checked?"si":"no");Android.refrescar()};
+$("subir").onclick=()=>$("imagen").click();
+$("quitar").onclick=()=>fondo("");
+$("imagen").onchange=e=>{const f=e.target.files[0];if(!f)return;const u=new FileReader();u.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),v=document.createElement("canvas");v.width=i.width*k;v.height=i.height*k;v.getContext("2d").drawImage(i,0,0,v.width,v.height);fondo(v.toDataURL("image/jpeg",.82))};i.src=u.result};u.readAsDataURL(f);e.target.value=""};
+if(Android.leer("c1"))colores(Android.leer("c1"),Android.leer("c2"));
+fondo(Android.leer("fondo"));
+cargar();setInterval(cargar,1800000);
+</script></body></html>
