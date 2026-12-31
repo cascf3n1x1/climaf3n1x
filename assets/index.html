@@ -24,8 +24,9 @@ body{overscroll-behavior-y:contain}#tirar{text-align:center;margin:0}
 #muestras{display:block!important}#muestras svg{width:100%;height:auto;max-width:360px;margin:auto}#muestras path{stroke:#f7f5ef;stroke-width:1}
 #modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:9}#modal[hidden]{display:none}
 #modal div{background:#222b3d;border-radius:22px;padding:22px;margin:24px;text-align:center}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px}#tabs button{white-space:nowrap}#tabs .act{background:#ffffff66}
 </style></head><body>
-<div id="fondo"></div><div id="marca">CLIMAF3N1X</div><header><button id="mas" aria-label="Menú">☰</button><span id="lugar">Clima</span><button id="gps" aria-label="Usar mi ubicación">📍</button></header>
+<div id="fondo"></div><div id="marca">CLIMAF3N1X</div><header><button id="mas" aria-label="Menú">☰</button><span id="lugar">Clima</span><button id="unidad" aria-label="Cambiar unidad">°C</button><button id="gps" aria-label="Usar mi ubicación">📍</button></header><nav id="tabs"></nav>
 <div id="panel" hidden><h3>Ciudad</h3><form id="buscar"><input id="ciudad" placeholder="Escribe una ciudad"> <button>Buscar</button></form><div id="opciones"></div><h3>Paleta de colores</h3><div id="paletas"></div>
 <h3>Más colores</h3><select id="destino"><option value="0">Aplicar a todo</option><option value="1">Temperatura y títulos</option><option value="2">Texto de los datos</option></select><div id="muestras"></div><h3>Tono a tu gusto</h3><input id="tono" type="range" min="0" max="359" aria-label="Color">
 <h3>Reloj del widget</h3><label><input id="azar" type="checkbox"> Color al azar cada minuto</label>
@@ -48,40 +49,64 @@ function cielo(c,dia=1){
 }
 const r=Math.round;
 function el(tag,t){const e=document.createElement(tag);e.textContent=t;return e}
-async function cargar(){
- if(!actual)return;
- const {lat,lon,nombre}=actual;
- $("lugar").textContent=nombre;$("desc").textContent="Actualizando…";
- try{
- const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day,cloud_cover,precipitation&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=auto`);
- if(!res.ok)throw 0;
- const d=await res.json(),c=d.current,x=d.daily,h=d.hourly;
- if(actual.lat!==lat||actual.lon!==lon)return;
+let unidad=Android.leer("unidad")||"C",ciudades=[];
+try{ciudades=JSON.parse(Android.leer("ciudades")||"[]")}catch(e){}
+if(!ciudades.length&&actual)ciudades=[actual];
+const g=c=>Math.round(unidad==="F"?c*9/5+32:c),igual=(a,b)=>a&&b&&a.lat===b.lat&&a.lon===b.lon,llave=a=>"c_"+a.lat+","+a.lon;
+function mostrar(d,nombre){
+ const c=d.current,x=d.daily,h=d.hourly;
  document.body.className=!c.is_day?"noche":c.weather_code<=1?"sol":"";
  $("vista").hidden=false;
- $("temp").textContent=r(c.temperature_2m)+"°";
+ $("temp").textContent=g(c.temperature_2m)+"°"+unidad;
  $("desc").textContent=cielo(c.weather_code)[1];
- $("rango").textContent=`${r(x.temperature_2m_max[0])}° / ${r(x.temperature_2m_min[0])}°`;
+ $("rango").textContent=`${g(x.temperature_2m_max[0])}° / ${g(x.temperature_2m_min[0])}°`;
  let i=h.time.findIndex(t=>t>c.time);if(i<0)i=0;
  const t=h.temperature_2m.slice(i,i+12),max=Math.max(...t),min=Math.min(...t);
  const pts=t.map((v,k)=>[36+k*70,40+(max-v)/(max-min||1)*50]);
- $("horas").innerHTML=`<svg width="${t.length*70}" height="170"><polyline fill="none" stroke="#fffa" stroke-width="2" points="${pts.join(" ")}"/>`+pts.map(([a,b],k)=>`<circle cx="${a}" cy="${b}" r="4"/><text x="${a}" y="${b-13}">${r(t[k])}°</text><text x="${a}" y="132">${cielo(h.weather_code[i+k],h.is_day[i+k])[0]}</text><text x="${a}" y="162">${h.time[i+k].slice(11)}</text>`).join("")+"</svg>";
- $("dias").replaceChildren(...x.time.map((f,k)=>{const e=el("div","");e.className="d";e.append(el("span",k?new Date(f+"T12:00").toLocaleDateString("es",{weekday:"long"}):"Hoy"),el("span",cielo(x.weather_code[k])[0]),el("span",`${r(x.temperature_2m_max[k])}°/${r(x.temperature_2m_min[k])}°`));e.setAttribute("role","button");
+ $("horas").innerHTML=`<svg width="${t.length*70}" height="170"><polyline fill="none" stroke="#fffa" stroke-width="2" points="${pts.join(" ")}"/>`+pts.map(([a,b],k)=>`<circle cx="${a}" cy="${b}" r="4"/><text x="${a}" y="${b-13}">${g(t[k])}°</text><text x="${a}" y="132">${cielo(h.weather_code[i+k],h.is_day[i+k])[0]}</text><text x="${a}" y="162">${h.time[i+k].slice(11)}</text>`).join("")+"</svg>";
+ $("dias").replaceChildren(...x.time.map((f,k)=>{const e=el("div","");e.className="d";e.setAttribute("role","button");
+  e.append(el("span",f===c.time.slice(0,10)?"Hoy":new Date(f+"T12:00").toLocaleDateString("es",{weekday:"long"})),el("span",cielo(x.weather_code[k])[0]),el("span",`${g(x.temperature_2m_max[k])}°/${g(x.temperature_2m_min[k])}°`));
   const det=el("div","");det.className="det";det.hidden=true;
   const horas=h.time.map((t,j)=>({t,p:h.precipitation_probability[j]??0,mm:h.precipitation[j]??0})).filter(o=>o.t.startsWith(f)&&(k||o.t>=c.time.slice(0,13))&&(o.p>=30||o.mm>=.1));
   if(horas.length)det.append(...horas.map(o=>el("p",`🌧️ ${o.t.slice(11)} · ${o.p} %${o.mm?" · "+o.mm+" mm":""}`)));
-  else det.textContent=k?"Sin horas con lluvia probable.":"Sin lluvia probable en lo que queda del día.";
-  e.onclick=()=>det.hidden=!det.hidden;
-  const caja=el("div","");caja.append(e,det);return caja}));
+  else det.textContent="Sin horas con lluvia probable.";
+  e.onclick=()=>det.hidden=!det.hidden;const caja=el("div","");caja.append(e,det);return caja}));
  const a=[],prob=x.precipitation_probability_max[0]??0,uv=x.uv_index_max[0]??0;
  if(prob>=50||c.precipitation>0)a.push(`🌧️ Puede llover (${prob} %). Lleva paraguas.`);
  if(x.weather_code[0]<=1&&x.temperature_2m_max[0]>=25)a.push("☀️ Día muy soleado. Hidrátate.");
  if(x.weather_code[0]===3||c.cloud_cover>=70)a.push("☁️ Cielo nublado.");
- if(uv>=6)a.push(`🧴 Radiación ${uv>=8?"muy alta":"alta"} (UV ${r(uv)}). Usa protector.`);
+ if(uv>=6)a.push(`🧴 Radiación ${uv>=8?"muy alta":"alta"} (UV ${Math.round(uv)}). Usa protector.`);
  $("avisos").replaceChildren(...(a.length?a:["✅ Sin alertas hoy."]).map(s=>el("p",s)));
- }catch(e){$("desc").textContent="Sin conexión. Toca el nombre para reintentar."}
 }
-function elegir(lat,lon,nombre){actual={lat,lon,nombre};Android.guardar(String(lat),String(lon),nombre);$("panel").hidden=true;cargar()}
+async function cargar(){
+ if(!actual)return;
+ const yo=actual,{lat,lon,nombre}=yo;
+ $("lugar").textContent=nombre;
+ let previo=null;try{previo=JSON.parse(Android.leer(llave(yo))||"null")}catch(e){}
+ if(previo)mostrar(previo.d,nombre);else{$("vista").hidden=true;$("temp").textContent="--°";$("rango").textContent=""}
+ $("desc").textContent="Actualizando…";
+ try{
+  const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day,cloud_cover,precipitation&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=auto`);
+  if(!res.ok)throw 0;
+  const d=await res.json();
+  if(!igual(actual,yo))return;
+  mostrar(d,nombre);Android.escribir(llave(yo),JSON.stringify({d,t:Date.now()}));
+ }catch(e){if(igual(actual,yo))$("desc").textContent=previo?"Sin conexión · datos de las "+new Date(previo.t).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}):"Sin conexión. Toca el nombre para reintentar."}
+}
+function pestanas(){
+ Android.escribir("ciudades",JSON.stringify(ciudades));
+ $("tabs").replaceChildren(...ciudades.map(c=>{const b=el("button",c.nombre);if(igual(c,actual))b.className="act";b.onclick=()=>activar(c);return b}));
+ if(ciudades.length>1){const q=el("button","✕");q.setAttribute("aria-label","Quitar ciudad actual");q.onclick=()=>{Android.escribir(llave(actual),"");ciudades=ciudades.filter(c=>!igual(c,actual));activar(ciudades[0])};$("tabs").append(q)}
+}
+function activar(c){actual=c;Android.guardar(String(c.lat),String(c.lon),c.nombre);pestanas();cargar()}
+function elegir(lat,lon,nombre){
+ const n={lat,lon,nombre},i=ciudades.findIndex(c=>igual(c,n)||(nombre==="Mi ubicación"&&c.nombre===nombre));
+ if(i>=0)ciudades[i]=n;else if(ciudades.length<8)ciudades.push(n);else{$("opciones").textContent="Máximo 8 ciudades. Quita una con ✕.";return}
+ $("panel").hidden=true;activar(n)
+}
+$("unidad").textContent="°"+unidad;
+$("unidad").onclick=()=>{unidad=unidad==="C"?"F":"C";Android.escribir("unidad",unidad);$("unidad").textContent="°"+unidad;Android.refrescar();cargar()};
+pestanas();
 $("mas").onclick=()=>$("panel").hidden=!$("panel").hidden;
 $("lugar").onclick=cargar;
 $("gps").onclick=()=>{$("desc").textContent="Obteniendo ubicación…";navigator.geolocation.getCurrentPosition(p=>elegir(p.coords.latitude,p.coords.longitude,"Mi ubicación"),()=>$("desc").textContent="No pude ubicarte. Busca tu ciudad.",{timeout:15000})};
@@ -126,15 +151,16 @@ async function actualizar(manual){
   $("modalTxt").textContent=`La versión ${v} de climaf3n1x está lista.`;
   $("ahora").disabled=false;$("ahora").textContent="Actualizar";
   $("ahora").onclick=()=>{$("ahora").textContent="Descargando…";$("ahora").disabled=true;Android.instalar(apk.browser_download_url)};
-  $("modal").hidden=false;info("Hay una versión nueva.");
+  $("modal").dataset.v=v;$("modal").hidden=!manual&&v===omitida;info("Hay una versión nueva.");
  }catch(e){info("No se pudo consultar GitHub. Intenta más tarde.")}
 }
 $("buscarAct").onclick=()=>actualizar(true);
 actualizar(false);
-$("luego").onclick=()=>$("modal").hidden=true;
+let omitida=0;
+$("luego").onclick=()=>{omitida=+$("modal").dataset.v;$("modal").hidden=true};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){cargar();actualizar(false)}});
 let y0=null,dist=0;
-addEventListener("touchstart",e=>{y0=scrollY<=0&&$("panel").hidden&&$("modal").hidden&&!e.target.closest("#horas")?e.touches[0].clientY:null;dist=0},{passive:true});
+addEventListener("touchstart",e=>{y0=scrollY<=0&&$("panel").hidden&&$("modal").hidden&&!e.target.closest("#horas,#tabs")?e.touches[0].clientY:null;dist=0},{passive:true});
 addEventListener("touchmove",e=>{if(y0===null)return;dist=e.touches[0].clientY-y0;$("tirar").textContent=dist>110?"Suelta para actualizar":dist>30?"Desliza para actualizar…":""},{passive:true});
 addEventListener("touchend",async()=>{if(y0===null)return;y0=null;if(dist>110){$("tirar").textContent="Actualizando…";await cargar();Android.refrescar()}$("tirar").textContent=""});
 cargar();setInterval(cargar,1800000);

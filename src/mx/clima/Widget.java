@@ -26,6 +26,7 @@ public class Widget extends AppWidgetProvider {
     if(System.currentTimeMillis()-c.getSharedPreferences("clima",0).getLong("wcuando",0)>1800000) pintar(c,m,ids,goAsync());
     programar(c);
   }
+  static long grados(double t,String u){ return Math.round(u.equals("F")?t*9/5+32:t); }
   static void colorear(Context c,RemoteViews v){
     SharedPreferences e=c.getSharedPreferences("estilo",0);
     int c1=-1,c2=-1;
@@ -49,9 +50,10 @@ public class Widget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.raiz,PendingIntent.getActivity(c,0,new Intent(c,Main.class),67108864));
         colorear(c,v);
         String lat=s.getString("lat",null);
+        String unidad=c.getSharedPreferences("estilo",0).getString("unidad","C");
         if(lat!=null){
           v.setTextViewText(R.id.lugar,s.getString("nombre",""));
-          if((lat+","+s.getString("lon","")).equals(s.getString("wsitio",""))){
+          if((lat+","+s.getString("lon","")+unidad).equals(s.getString("wsitio",""))){
             v.setTextViewText(R.id.temp,s.getString("wtemp","--°"));
             v.setTextViewText(R.id.info,s.getString("winfo","")+"\nDatos de las "+new java.text.SimpleDateFormat("HH:mm").format(new java.util.Date(s.getLong("wcuando",0))));
           } else { v.setTextViewText(R.id.temp,"--°"); v.setTextViewText(R.id.info,"Sin conexión. Toca para abrir."); }
@@ -62,10 +64,10 @@ public class Widget extends AppWidgetProvider {
             JSONObject a=j.getJSONObject("current"), d=j.getJSONObject("daily");
             int w=a.getInt("weather_code");
             String cielo=w==0?"Despejado":w<=2?"Parcialmente nublado":w==3?"Nublado":w<=48?"Niebla":w>=95?"Tormenta":(w>=71&&w<=77)||w==85||w==86?"Nieve":"Lluvia";
-            String vt=(Math.round(a.getDouble("temperature_2m"))+"°");
-            String vi=(cielo+"\n"+Math.round(d.getJSONArray("temperature_2m_max").getDouble(0))+"° / "+Math.round(d.getJSONArray("temperature_2m_min").getDouble(0))+"°  ·  lluvia "+d.getJSONArray("precipitation_probability_max").optInt(0)+" %");
+            String vt=(grados(a.getDouble("temperature_2m"),unidad)+"°");
+            String vi=(cielo+"\n"+grados(d.getJSONArray("temperature_2m_max").getDouble(0),unidad)+"° / "+grados(d.getJSONArray("temperature_2m_min").getDouble(0),unidad)+"°  ·  lluvia "+d.getJSONArray("precipitation_probability_max").optInt(0)+" %");
             v.setTextViewText(R.id.temp,vt); v.setTextViewText(R.id.info,vi);
-            s.edit().putString("wtemp",vt).putString("winfo",vi).putString("wsitio",lat+","+s.getString("lon","")).putLong("wcuando",System.currentTimeMillis()).commit();
+            s.edit().putString("wtemp",vt).putString("winfo",vi).putString("wsitio",lat+","+s.getString("lon","")+unidad).putLong("wcuando",System.currentTimeMillis()).commit();
           }catch(Exception e){ android.util.Log.e("Clima","widget",e); }
         }
         m.updateAppWidget(ids,v);

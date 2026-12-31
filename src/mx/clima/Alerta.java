@@ -57,10 +57,10 @@ public class Alerta extends BroadcastReceiver {
       if(!ev[e][k]||ev[e][k-1]||inicio<=ahora) continue;
       long falta=inicio-ahora;
       if(falta<=2100){
-        if(inicio-s.getLong("aviso"+e,0)>7200){
+        if(inicio-s.getLong("aviso"+e+lat+","+s.getString("lon",""),0)>7200){
           String hora=new java.text.SimpleDateFormat("HH:mm").format(new Date(inicio*1000));
           avisar(c,e+1,texto[e]+" en unos "+Math.max(1,Math.round(falta/60f))+" min",texto[e]+" a partir de las "+hora+" en "+s.getString("nombre",""));
-          s.edit().putLong("aviso"+e,inicio).commit();
+          s.edit().putLong("aviso"+e+lat+","+s.getString("lon",""),inicio).commit();
         }
       } else if(falta<2400) programar(c,(inicio-1800)*1000);
       break;
