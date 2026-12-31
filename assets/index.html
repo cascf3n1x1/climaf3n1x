@@ -25,6 +25,7 @@ body{overscroll-behavior-y:contain}#tirar{text-align:center;margin:0}
 #modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:9}#modal[hidden]{display:none}
 #modal div{background:#222b3d;border-radius:22px;padding:22px;margin:24px;text-align:center}
 #tabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px}#tabs button{white-space:nowrap}#tabs .act{background:#ffffff66}
+#novedades{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:8}#novedades[hidden]{display:none}#novTxt{background:#222b3d;border-radius:22px;padding:20px;margin:20px;max-height:80vh;overflow-y:auto}
 </style></head><body>
 <div id="fondo"></div><div id="marca">CLIMAF3N1X</div><header><button id="mas" aria-label="Menú">☰</button><span id="lugar">Clima</span><button id="unidad" aria-label="Cambiar unidad">°C</button><button id="gps" aria-label="Usar mi ubicación">📍</button></header><nav id="tabs"></nav>
 <div id="panel" hidden><h3>Ciudad</h3><form id="buscar"><input id="ciudad" placeholder="Escribe una ciudad"> <button>Buscar</button></form><div id="opciones"></div><h3>Paleta de colores</h3><div id="paletas"></div>
@@ -32,7 +33,7 @@ body{overscroll-behavior-y:contain}#tirar{text-align:center;margin:0}
 <h3>Reloj del widget</h3><label><input id="azar" type="checkbox"> Color al azar cada minuto</label>
 <h3>Fondo</h3><input id="imagen" type="file" accept="image/*" hidden><button id="subir">Elegir imagen</button><input id="lisoTono" type="range" min="0" max="359" aria-label="Color de fondo" style="width:100%"><button id="quitar">Fondo automático</button>
 <h3>Actualizaciones</h3><button id="buscarAct">Buscar actualización</button><p id="actEstado"></p></div>
-<p id="nueva" role="status" style="text-align:center"></p><p id="tirar" role="status"></p><div id="modal" hidden role="dialog"><div><h2>Nueva actualización</h2><p id="modalTxt"></p><button id="ahora">Actualizar</button> <button id="luego">Más tarde</button></div></div><main><div id="hero"><div id="temp">--°</div><div id="desc">Toca ＋ para buscar o 📍 para ubicarte</div><div id="rango"></div></div>
+<p id="nueva" role="status" style="text-align:center"></p><p id="tirar" role="status"></p><div id="modal" hidden role="dialog"><div><h2>Nueva actualización</h2><p id="modalTxt"></p><button id="ahora">Actualizar</button> <button id="luego">Más tarde</button></div></div><div id="novedades" hidden role="dialog"><div id="novTxt"></div></div><main><div id="hero"><div id="temp">--°</div><div id="desc">Toca ＋ para buscar o 📍 para ubicarte</div><div id="rango"></div></div>
 <div id="vista" hidden><section id="avisos"></section><section>12 horas<div id="horas"></div></section><section id="dias"></section></div></main>
 <p style="text-align:center;font-size:13px"><a href="https://open-meteo.com/" style="color:inherit">Weather data by Open-Meteo.com</a></p>
 <script>
@@ -160,8 +161,16 @@ let omitida=0;
 $("luego").onclick=()=>{omitida=+$("modal").dataset.v;$("modal").hidden=true};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){cargar();actualizar(false)}});
 let y0=null,dist=0;
-addEventListener("touchstart",e=>{y0=scrollY<=0&&$("panel").hidden&&$("modal").hidden&&!e.target.closest("#horas,#tabs")?e.touches[0].clientY:null;dist=0},{passive:true});
+addEventListener("touchstart",e=>{y0=scrollY<=0&&$("panel").hidden&&$("modal").hidden&&$("novedades").hidden&&!e.target.closest("#horas,#tabs")?e.touches[0].clientY:null;dist=0},{passive:true});
 addEventListener("touchmove",e=>{if(y0===null)return;dist=e.touches[0].clientY-y0;$("tirar").textContent=dist>110?"Suelta para actualizar":dist>30?"Desliza para actualizar…":""},{passive:true});
 addEventListener("touchend",async()=>{if(y0===null)return;y0=null;if(dist>110){$("tirar").textContent="Actualizando…";await cargar();Android.refrescar()}$("tirar").textContent=""});
+const cambios={14:["Nuevo icono de la aplicación.","Ventana de novedades después de cada actualización."],
+13:["Botón para cambiar entre °C y °F en la app y el widget.","Pestañas para guardar hasta 8 ciudades.","El widget y los avisos siguen la ciudad seleccionada.","Sin internet se muestran los últimos datos de cada ciudad.","La ventana de actualización respeta «Más tarde».","Los avisos de una ciudad ya no bloquean los de otra."]};
+const actualV=Android.version(),vista=+Android.leer("vista")||0;
+if(actualV>vista){
+ const caja=$("novTxt");caja.append(el("h2","Novedades"));
+ Object.keys(cambios).map(Number).sort((a,b)=>b-a).filter(v=>v>Math.min(vista,12)&&v<=actualV).forEach(v=>{const u=el("ul","");u.append(...cambios[v].map(t=>el("li",t)));caja.append(el("h3","Versión "+v),u)});
+ const ok=el("button","Entendido");ok.onclick=()=>{Android.escribir("vista",String(actualV));$("novedades").hidden=true};caja.append(ok);$("novedades").hidden=false;
+}
 cargar();setInterval(cargar,1800000);
 </script></body></html>
